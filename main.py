@@ -1,25 +1,26 @@
 import asyncio
 import logging
+import string
+from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message
+from aiogram.types import Message, ChatPermissions
 
 from config import BOT_TOKEN, WHITELIST_USER_IDS
-
-
 from filters import BAD_WORDS
 
-from datetime import datetime, timedelta
-from aiogram.types import ChatPermissions
 
+async def on_message(message: Message) -> None:
+    """
+    Обработка входящих текстовых сообщений.
+    """
 
-async def on_message(message: Message):
     # Игнор сообщений от ботов
     if message.from_user.is_bot:
         return
 
     user_id = message.from_user.id
-    username = message.from_user.username
+    username = message.from_user.username or "unknown"
     text = message.text.lower()
 
     # Игнор whitelist
@@ -27,24 +28,20 @@ async def on_message(message: Message):
         print(f"[WHITELIST] сообщение от {username} ({user_id}) — игнор")
         return
 
-        # Разбиваем текст на слова и нормализуем
+    # Разбиваем текст на слова и нормализуем
     words = [
         word.strip(string.punctuation)
         for word in text.split()
+        if word.strip(string.punctuation)
     ]
 
+    # Проверка слов по blacklist
     for word in words:
-        if not word:
-            continue
-
         if word in BAD_WORDS:
             # 1. Удаляем сообщение
             try:
                 await message.delete()
-                print(
-                    f"[DELETED] '{word}' "
-                    f"от {username} ({user_id})"
-                )
+                print(f"[DELETED] '{word}' от {username} ({user_id})")
             except Exception as e:
                 print(
                     f"[ERROR] не удалось удалить сообщение "
@@ -61,9 +58,7 @@ async def on_message(message: Message):
                     permissions=ChatPermissions(can_send_messages=False),
                     until_date=until_time
                 )
-                print(
-                    f"[MUTED] {username} ({user_id}) до {until_time}"
-                )
+                print(f"[MUTED] {username} ({user_id}) до {until_time}")
             except Exception as e:
                 print(
                     f"[ERROR] не удалось замьютить "
@@ -79,24 +74,18 @@ async def on_message(message: Message):
                     f"⏳ Ограничение на отправку сообщений: 1 час."
                 )
             except Exception as e:
-                print(
-                    f"[ERROR] не удалось отправить уведомление: {e}"
-                )
+                print(f"[ERROR] не удалось отправить уведомление: {e}")
 
             return
 
-
-
-
-    # Обычное сообщение
+    # Обычное сообщение (без нарушений)
     print(
         f"[MSG] от {username} ({user_id}) "
         f"в чате {message.chat.id}: {message.text}"
     )
 
 
-
-async def main():
+async def main() -> None:
     logging.basicConfig(level=logging.INFO)
 
     bot = Bot(token=BOT_TOKEN)
