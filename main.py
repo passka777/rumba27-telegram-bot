@@ -27,16 +27,22 @@ async def on_message(message: Message):
         print(f"[WHITELIST] сообщение от {username} ({user_id}) — игнор")
         return
 
-    # Проверка на запрещённые слова
-        # Проверка на запрещённые слова
-        # Проверка на запрещённые слова
-    for bad_word in BAD_WORDS:
-        if bad_word in text:
+        # Разбиваем текст на слова и нормализуем
+    words = [
+        word.strip(string.punctuation)
+        for word in text.split()
+    ]
+
+    for word in words:
+        if not word:
+            continue
+
+        if word in BAD_WORDS:
             # 1. Удаляем сообщение
             try:
                 await message.delete()
                 print(
-                    f"[DELETED] '{bad_word}' "
+                    f"[DELETED] '{word}' "
                     f"от {username} ({user_id})"
                 )
             except Exception as e:
@@ -78,6 +84,7 @@ async def on_message(message: Message):
                 )
 
             return
+
 
 
 
